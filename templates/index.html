@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Crop Recommendation System</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#2ecc71">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .form-section {
+            flex: 1;
+            min-width: 300px;
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+
+        .results-section {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #3498db;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.2);
+        }
+
+        .btn-predict {
+            width: 100%;
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-predict:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .crop-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border-left: 5px solid #2ecc71;
+            transition: transform 0.3s ease;
+        }
+
+        .crop-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .crop-card.rank-1 {
+            border-left-color: #f1c40f;
+        }
+
+        .crop-card.rank-2 {
+            border-left-color: #e67e22;
+        }
+
+        .crop-card.rank-3 {
+            border-left-color: #e74c3c;
+        }
+
+        .crop-name {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .crop-probability {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .profit-analysis {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .profit-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .profit-item:last-child {
+            border-bottom: none;
+            font-weight: 600;
+            color: #27ae60;
+        }
+
+        .rank-badge {
+            background: linear-gradient(45deg, #f1c40f, #f39c12);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: 600;
+            float: right;
+        }
+
+        .rank-2 .rank-badge {
+            background: linear-gradient(45deg, #e67e22, #d35400);
+        }
+
+        .rank-3 .rank-badge {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        /* Chatbot Button Styles */
+        .chatbot-trigger {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+
+        .chatbot-trigger:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(76, 175, 80, 0.6);
+        }
+
+        .chatbot-trigger.active {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        /* Mini Chatbot Styles */
+        .mini-chatbot {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            display: none;
+            flex-direction: column;
+            z-index: 999;
+            overflow: hidden;
+        }
+
+        .mini-chatbot.show {
+            display: flex;
+            animation: slideUp 0.3s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .mini-chatbot-header {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mini-chatbot-header h3 {
+            font-size: 1.1em;
+            margin: 0;
+        }
+
+        .mini-close-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 0;
+            width: 25px;
+            height: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mini-chat-messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            background: #f8f9fa;
+            font-size: 14px;
+        }
+
+        .mini-message {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+        }
+
+        .mini-message.user {
+            justify-content: flex-end;
+        }
+
+        .mini-message-content {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 12px;
+            word-wrap: break-word;
+            font-size: 13px;
+        }
+
+        .mini-message.bot .mini-message-content {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-bottom-left-radius: 3px;
+        }
+
+        .mini-message.user .mini-message-content {
+            background: #4CAF50;
+            color: white;
+            border-bottom-right-radius: 3px;
+        }
+
+        .mini-chat-input-container {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .mini-chat-form {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mini-chat-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .mini-chat-input:focus {
+            border-color: #4CAF50;
+        }
+
+        .mini-send-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .mini-send-btn:hover {
+            background: #45a049;
+        }
+
+        .mini-send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .mini-typing {
+            display: none;
+            padding: 5px 15px;
+            font-style: italic;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .mini-typing.show {
+            display: block;
+        }
+
+        .mini-chip {
+            display: inline-block;
+            background: #e8f5e8;
+            color: #2c5530;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            cursor: pointer;
+            margin: 2px;
+            border: 1px solid #c8e6c9;
+        }
+
+        .mini-chip:hover {
+            background: #4CAF50;
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .mini-chatbot {
+                width: calc(100vw - 20px);
+                right: 10px;
+                left: 10px;
+                height: 400px;
+            }
+
+            .chatbot-trigger {
+                bottom: 20px;
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌾 AI Crop Recommendation System</h1>
+            <p>Get intelligent crop suggestions based on soil and climate conditions</p>
+        </div>
+
+        <div class="main-content">
+            <div class="form-section">
+                <h2 style="margin-bottom: 10px; color: #2c3e50;">Enter Field Parameters</h2>
+                
+                <div class="weather-panel" style="background: rgba(52, 152, 219, 0.1); border-left: 4px solid #3498db; padding: 15px; border-radius: 8px; margin-bottom: 25px;">
+                    <h3 style="margin-bottom: 10px; color: #2980b9; font-size: 1.1em;">🌍 Auto-Fill Live Weather</h3>
+                    <p style="font-size: 0.9em; margin-bottom: 10px; color: #34495e;">Enter your city to automatically fetch real-world climate data for the model!</p>
+                    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                        <input type="text" id="cityInput" placeholder="e.g. Mumbai, New York" style="flex: 1; padding: 10px; border-radius: 6px;">
+                        <button type="button" id="fetchWeatherBtn" style="background: #3498db; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-weight: bold;">Fetch</button>
+                    </div>
+                </div>
+
+                <form id="cropForm">
+                    <div class="form-group">
+                        <label for="nitrogen">Nitrogen (N) - kg/ha:</label>
+                        <input type="number" id="nitrogen" name="nitrogen" min="0" max="200" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phosphorus">Phosphorus (P) - kg/ha:</label>
+                        <input type="number" id="phosphorus" name="phosphorus" min="0" max="150" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="potassium">Potassium (K) - kg/ha:</label>
+                        <input type="number" id="potassium" name="potassium" min="0" max="300" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="temperature">Temperature (°C):</label>
+                        <input type="number" id="temperature" name="temperature" step="0.1" min="0" max="50" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="humidity">Humidity (%):</label>
+                        <input type="number" id="humidity" name="humidity" min="0" max="100" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ph">pH Level:</label>
+                        <input type="number" id="ph" name="ph" step="0.1" min="0" max="14" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rainfall">Rainfall (mm):</label>
+                        <input type="number" id="rainfall" name="rainfall" min="0" max="3000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="landSize" style="color:#27ae60; font-weight:800;">Total Farm Land Size (Hectares):</label>
+                        <input type="number" id="landSize" name="landSize" step="0.1" min="0.1" value="1.0" required>
+                    </div>
+
+                    <button type="submit" class="btn-predict">Get Crop Recommendations</button>
+                </form>
+            </div>
+
+            <div class="results-section">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Analyzing soil conditions and generating recommendations...</p>
+                </div>
+
+                <div class="results" id="results">
+                    <h2 style="margin-bottom: 20px; color: #2c3e50;">Top 3 Recommended Crops</h2>
+                    <div id="cropRecommendations"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chatbot Button -->
+    <button class="chatbot-trigger" id="chatbotTrigger">💬</button>
+
+    <!-- Mini Chatbot -->
+    <div class="mini-chatbot" id="miniChatbot">
+        <div class="mini-chatbot-header">
+            <h3>🌱 Crop Assistant</h3>
+            <button class="mini-close-btn" id="closeChatbot">×</button>
+        </div>
+
+        <div class="mini-chat-messages" id="miniChatMessages">
+            <div class="mini-message bot">
+                <div class="mini-message-content">
+                    Hi! I can help you learn about crops. Try:
+                    <div style="margin-top: 5px;">
+                        <span class="mini-chip" onclick="sendMiniMessage('Tell me about rice')">Rice info</span>
+                        <span class="mini-chip" onclick="sendMiniMessage('Tomato diseases')">Diseases</span>
+                        <span class="mini-chip" onclick="sendMiniMessage('Wheat profit')">Profit</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mini-typing" id="miniTyping">Bot is typing...</div>
+
+        <div class="mini-chat-input-container">
+            <form class="mini-chat-form" id="miniChatForm">
+                <input type="file" id="imageUploadInput" accept="image/*" style="display: none;">
+                <button type="button" class="mini-send-btn" id="uploadBtn" style="background: #9b59b6; padding: 8px 10px; margin-right: 5px;" title="Upload Image">📷</button>
+                <input type="text" class="mini-chat-input" id="miniChatInput" placeholder="Ask about crops..."
+                    autocomplete="off">
+                <button type="button" class="mini-send-btn" id="voiceBtn" style="background: #e67e22; padding: 8px 10px;" title="Voice Input">🎙️</button>
+                <button type="submit" class="mini-send-btn" id="miniSendBtn">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Sample crop data with profit analysis
+        const cropProfitData = {
+            rice: {
+                costPerHa: 45000,
+                yieldPerHa: 4500,
+                pricePerKg: 25,
+                season: "Kharif",
+                growthPeriod: "120-150 days"
+            },
+            wheat: {
+                costPerHa: 40000,
+                yieldPerHa: 3500,
+                pricePerKg: 30,
+                season: "Rabi",
+                growthPeriod: "110-130 days"
+            },
+            corn: {
+                costPerHa: 35000,
+                yieldPerHa: 5000,
+                pricePerKg: 20,
+                season: "Kharif",
+                growthPeriod: "90-120 days"
+            },
+            cotton: {
+                costPerHa: 60000,
+                yieldPerHa: 500,
+                pricePerKg: 80,
+                season: "Kharif",
+                growthPeriod: "160-200 days"
+            },
+            sugarcane: {
+                costPerHa: 80000,
+                yieldPerHa: 50000,
+                pricePerKg: 3.5,
+                season: "Annual",
+                growthPeriod: "300-365 days"
+            },
+            tomato: {
+                costPerHa: 70000,
+                yieldPerHa: 25000,
+                pricePerKg: 15,
+                season: "Rabi/Summer",
+                growthPeriod: "90-120 days"
+            },
+            potato: {
+                costPerHa: 55000,
+                yieldPerHa: 20000,
+                pricePerKg: 12,
+                season: "Rabi",
+                growthPeriod: "90-120 days"
+            },
+            onion: {
+                costPerHa: 50000,
+                yieldPerHa: 15000,
+                pricePerKg: 18,
+                season: "Rabi",
+                growthPeriod: "120-150 days"
+            }
+        };
+
+        // Mock ML prediction function
+        function predictCrops(inputData) {
+            // Simulate ML model prediction
+            const allCrops = Object.keys(cropProfitData);
+            const predictions = [];
+
+            // Simple rule-based prediction for demo
+            allCrops.forEach(crop => {
+                let probability = Math.random() * 0.8 + 0.2; // Random probability between 0.2-1.0
+
+                // Adjust probability based on conditions (simplified logic)
+                if (crop === 'rice' && inputData.rainfall > 1500) probability *= 1.2;
+                if (crop === 'wheat' && inputData.temperature < 25) probability *= 1.1;
+                if (crop === 'cotton' && inputData.temperature > 25) probability *= 1.1;
+                if (crop === 'tomato' && inputData.ph >= 6 && inputData.ph <= 7) probability *= 1.1;
+
+                probability = Math.min(probability, 1.0);
+                predictions.push({ crop, probability });
+            });
+
+            // Sort by probability and return top 3
+            predictions.sort((a, b) => b.probability - a.probability);
+            return predictions.slice(0, 3);
+        }
+
+        function calculateProfitAnalysis(cropName) {
+            const data = cropProfitData[cropName];
+            if (!data) return null;
+
+            const revenue = data.yieldPerHa * data.pricePerKg;
+            const profit = revenue - data.costPerHa;
+            const profitMargin = ((profit / revenue) * 100).toFixed(1);
+
+            return {
+                ...data,
+                revenue,
+                profit,
+                profitMargin
+            };
+        }
+
+        function displayResults(predictions, landSize = 1.0) {
+            const container = document.getElementById('cropRecommendations');
+            container.innerHTML = '';
+
+            predictions.forEach((prediction, index) => {
+                const profitAnalysis = calculateProfitAnalysis(prediction.crop);
+                const rank = index + 1;
+
+                const cropCard = document.createElement('div');
+                cropCard.className = `crop-card rank-${rank}`;
+
+                cropCard.innerHTML = `
+                    <div class="crop-name">
+                        ${prediction.crop.charAt(0).toUpperCase() + prediction.crop.slice(1)}
+                        <span class="rank-badge">Rank ${rank}</span>
+                    </div>
+                    <div class="crop-probability">
+                        Suitability: ${(prediction.probability * 100).toFixed(1)}%
+                    </div>
+                    <div style="margin-bottom: 10px;">
+                        <strong>Season:</strong> ${profitAnalysis.season} | 
+                        <strong>Growth Period:</strong> ${profitAnalysis.growthPeriod}
+                    </div>
+                    <div class="profit-analysis" id="profit-analysis-${rank}">
+                        <h4 style="margin-bottom: 10px; color: #2c3e50;">💰 Dynamic Financial Calculator (Total: ${landSize} ha)</h4>
+                        <div class="profit-item">
+                            <span>Expected Yield (kg/ha):</span>
+                            <span><input type="number" id="yield-${rank}" value="${profitAnalysis.yieldPerHa}" style="width: 100px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; text-align: right;"></span>
+                        </div>
+                        <div class="profit-item">
+                            <span>Local Market Price (₹/kg):</span>
+                            <span><input type="number" id="price-${rank}" value="${profitAnalysis.pricePerKg}" style="width: 100px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; text-align: right;"></span>
+                        </div>
+                        <div class="profit-item">
+                            <span>Est. Prod Cost (₹/ha):</span>
+                            <span><input type="number" id="cost-${rank}" value="${profitAnalysis.costPerHa}" style="width: 100px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; text-align: right;"></span>
+                        </div>
+                        <div class="profit-item" style="background: rgba(52, 152, 219, 0.1); padding: 8px; border-radius: 4px; margin-top: 5px;">
+                            <span>Total Expected Revenue:</span>
+                            <span id="revenue-${rank}" style="font-weight: bold; color: #2980b9;">₹${(profitAnalysis.revenue * landSize).toLocaleString()}</span>
+                        </div>
+                        <div class="profit-item" style="background: rgba(46, 204, 113, 0.1); padding: 8px; border-radius: 4px; margin-top: 5px;">
+                            <span>Total Net Profit:</span>
+                            <span id="netprofit-${rank}" style="font-weight: bold; color: ${profitAnalysis.profit > 0 ? '#27ae60' : '#e74c3c'}">
+                                ₹${(profitAnalysis.profit * landSize).toLocaleString()} (${profitAnalysis.profitMargin}%)
+                            </span>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(cropCard);
+
+                // Add real-time event listeners for mathematical updates
+                const updateMath = () => {
+                    const y = parseFloat(document.getElementById(`yield-${rank}`).value) || 0;
+                    const p = parseFloat(document.getElementById(`price-${rank}`).value) || 0;
+                    const c = parseFloat(document.getElementById(`cost-${rank}`).value) || 0;
+                    
+                    const revPerHa = y * p;
+                    const profPerHa = revPerHa - c;
+                    const margin = revPerHa > 0 ? ((profPerHa / revPerHa) * 100).toFixed(1) : 0;
+                    
+                    const totalRev = revPerHa * landSize;
+                    const totalProf = profPerHa * landSize;
+                    
+                    document.getElementById(`revenue-${rank}`).innerText = `₹${totalRev.toLocaleString()}`;
+                    const profElem = document.getElementById(`netprofit-${rank}`);
+                    profElem.innerText = `₹${totalProf.toLocaleString()} (${margin}%)`;
+                    profElem.style.color = totalProf > 0 ? '#27ae60' : '#e74c3c';
+                };
+
+                document.getElementById(`yield-${rank}`).addEventListener('input', updateMath);
+                document.getElementById(`price-${rank}`).addEventListener('input', updateMath);
+                document.getElementById(`cost-${rank}`).addEventListener('input', updateMath);
+            });
+        }
+
+        // Crop prediction form handler
+        document.getElementById('cropForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+
+            // Collect form data
+            const formData = new FormData(e.target);
+            const landSize = parseFloat(formData.get('landSize')) || 1.0;
+            const inputData = {
+                nitrogen: parseFloat(formData.get('nitrogen')),
+                phosphorus: parseFloat(formData.get('phosphorus')),
+                potassium: parseFloat(formData.get('potassium')),
+                temperature: parseFloat(formData.get('temperature')),
+                humidity: parseFloat(formData.get('humidity')),
+                ph: parseFloat(formData.get('ph')),
+                rainfall: parseFloat(formData.get('rainfall'))
+            };
+
+            // Simulate API call delay
+            setTimeout(() => {
+                const predictions = predictCrops(inputData);
+                displayResults(predictions, landSize);
+
+                // Hide loading and show results
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'block';
+            }, 2000);
+        });
+
+        // Weather Fetch Logic
+        document.getElementById('fetchWeatherBtn').addEventListener('click', async () => {
+            const city = document.getElementById('cityInput').value.trim();
+            const btn = document.getElementById('fetchWeatherBtn');
+            if (!city) {
+                alert("Please enter a city or location to fetch live weather format.");
+                return;
+            }
+            const origText = btn.innerText;
+            btn.innerText = "Loading...";
+            btn.disabled = true;
+
+            try {
+                const response = await fetch('/api/weather', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ city: city })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    document.getElementById('temperature').value = data.temperature;
+                    document.getElementById('humidity').value = data.humidity;
+                    document.getElementById('rainfall').value = data.rainfall;
+                    alert(`✅ Successfully fetched live agricultural weather for ${data.city}!\nTemp: ${data.temperature}°C, Humidity: ${data.humidity}%, Est. Rainfall: ${data.rainfall}mm`);
+                } else {
+                    alert(data.error || "Failed to fetch weather.");
+                }
+            } catch (err) {
+                alert("Network error fetching weather.");
+            } finally {
+                btn.innerText = origText;
+                btn.disabled = false;
+            }
+        });
+
+        // Mini Chatbot functionality
+        const chatbotTrigger = document.getElementById('chatbotTrigger');
+        const miniChatbot = document.getElementById('miniChatbot');
+        const closeChatbot = document.getElementById('closeChatbot');
+        const miniChatMessages = document.getElementById('miniChatMessages');
+        const miniChatForm = document.getElementById('miniChatForm');
+        const miniChatInput = document.getElementById('miniChatInput');
+        const miniSendBtn = document.getElementById('miniSendBtn');
+        const miniTyping = document.getElementById('miniTyping');
+
+        let chatbotOpen = false;
+
+        chatbotTrigger.addEventListener('click', () => {
+            chatbotOpen = !chatbotOpen;
+            if (chatbotOpen) {
+                miniChatbot.classList.add('show');
+                chatbotTrigger.classList.add('active');
+                chatbotTrigger.innerHTML = '×';
+                miniChatInput.focus();
+            } else {
+                miniChatbot.classList.remove('show');
+                chatbotTrigger.classList.remove('active');
+                chatbotTrigger.innerHTML = '💬';
+            }
+        });
+
+        closeChatbot.addEventListener('click', () => {
+            chatbotOpen = false;
+            miniChatbot.classList.remove('show');
+            chatbotTrigger.classList.remove('active');
+            chatbotTrigger.innerHTML = '💬';
+        });
+
+        function appendMiniMessage(content, isUser = false, isHTML = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `mini-message ${isUser ? 'user' : 'bot'}`;
+
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'mini-message-content';
+
+            if (isUser && !isHTML) {
+                contentDiv.textContent = content;
+            } else {
+                contentDiv.innerHTML = content;
+            }
+
+            messageDiv.appendChild(contentDiv);
+            miniChatMessages.appendChild(messageDiv);
+            miniChatMessages.scrollTop = miniChatMessages.scrollHeight;
+        }
+
+        function formatMiniResponse(response) {
+            if (response.error) {
+                return `<span style="color: #e74c3c;">${response.error}</span>`;
+            }
+
+            switch (response.type) {
+                case 'general_info':
+                    return `
+                        <strong>${response.crop_name}</strong><br>
+                        <small><em>${response.scientific_name}</em></small><br>
+                        <strong>Type:</strong> ${response.type_category}<br>
+                        <strong>Season:</strong> ${response.season}<br>
+                        <strong>Climate:</strong> ${response.climate}
+                        <div style="margin-top: 5px;">
+                            <span class="mini-chip" onclick="sendMiniMessage('${response.crop_name} diseases')">Diseases</span>
+                            <span class="mini-chip" onclick="sendMiniMessage('${response.crop_name} care')">Care Tips</span>
+                        </div>
+                    `;
+
+                case 'diseases':
+                    return `
+                        <strong>Diseases - ${response.crop_name}:</strong><br>
+                        ${response.diseases.slice(0, 3).map(d => `• ${d}`).join('<br>')}
+                    `;
+
+                case 'care_tips':
+                    return `
+                        <strong>Care Tips - ${response.crop_name}:</strong><br>
+                        ${response.care_tips.slice(0, 2).map(tip => `• ${tip}`).join('<br>')}
+                    `;
+
+                case 'profit_analysis':
+                    const profitMargin = ((response.profit / response.revenue) * 100).toFixed(1);
+                    return `
+                        <strong>Profit - ${response.crop_name}:</strong><br>
+                        <strong>Cost:</strong> ₹${response.cost_per_ha.toLocaleString()}/ha<br>
+                        <strong>Profit:</strong> ₹${response.profit.toLocaleString()} (${profitMargin}%)
+                    `;
+
+                case 'pests':
+                    return `
+                        <strong>Pests - ${response.crop_name}:</strong><br>
+                        ${response.pests.map(p => `• ${p}`).join('<br>')}
+                    `;
+
+                case 'season':
+                    return `
+                        <strong>Seasonality - ${response.crop_name}:</strong><br>
+                        <strong>Season:</strong> ${response.season}<br>
+                        <strong>Growth Period:</strong> ${response.growth_period}
+                    `;
+
+                case 'soil':
+                    return `
+                        <strong>Soil - ${response.crop_name}:</strong><br>
+                        ${response.soil}
+                    `;
+
+                case 'water':
+                    return `
+                        <strong>Water Needs - ${response.crop_name}:</strong><br>
+                        ${response.water_requirement}
+                    `;
+
+                case 'nutrition':
+                    return `
+                        <strong>Nutrition - ${response.crop_name}:</strong><br>
+                        ${response.nutrients}
+                    `;
+                    
+                case 'live_weather':
+                    return `
+                        <strong>Climate Profile - ${response.crop_name}:</strong><br>
+                        <strong>Temp:</strong> ${response.temp}<br>
+                        <strong>Water Needs:</strong> ${response.water_req}<br>
+                        <strong>Climate:</strong> ${response.climate}
+                    `;
+                    
+                case 'market':
+                    return `
+                        <strong>Market Trends - ${response.crop_name}:</strong><br>
+                        <strong>Price:</strong> ₹${response.price}/kg<br>
+                        <strong>Trend:</strong> ${response.trend}<br>
+                        <strong>Demand:</strong> ${response.demand}
+                    `;
+                    
+                case 'vision':
+                    return `
+                        <strong>📷 Vision AI Diagnostics</strong><br>
+                        <strong>Disease:</strong> ${response.diagnosis}<br>
+                        <strong>Cause:</strong> ${response.cause}<br>
+                        <strong>Treatment:</strong> ${response.action}
+                    `;
+
+                case 'help':
+                    return `
+                        I can help with:<br>
+                        <div style="margin-top: 5px;">
+                            ${response.available_crops.slice(0, 6).map(crop =>
+                        `<span class="mini-chip" onclick="sendMiniMessage('Tell me about ${crop}')">${crop}</span>`
+                    ).join('')}
+                        </div>
+                    `;
+
+                default:
+                    return response.message || 'I received your message.';
+            }
+        }
+
+        function sendMiniMessage(message = null) {
+            const messageText = message || miniChatInput.value.trim();
+            if (!messageText) return;
+
+            // Add user message
+            appendMiniMessage(messageText, true);
+
+            // Clear input
+            if (!message) miniChatInput.value = '';
+
+            // Disable input
+            miniSendBtn.disabled = true;
+            miniChatInput.disabled = true;
+            miniTyping.classList.add('show');
+
+            // Send to server
+            fetch('/api/chatbot/message', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: messageText })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    miniTyping.classList.remove('show');
+                    if (data.success) {
+                        const formattedResponse = formatMiniResponse(data.response);
+                        appendMiniMessage(formattedResponse, false);
+                    } else {
+                        appendMiniMessage(`Error: ${data.error}`, false);
+                    }
+                })
+                .catch(error => {
+                    miniTyping.classList.remove('show');
+                    appendMiniMessage(`Error: ${error.message}`, false);
+                })
+                .finally(() => {
+                    miniSendBtn.disabled = false;
+                    miniChatInput.disabled = false;
+                    if (!message) miniChatInput.focus();
+                });
+        }
+
+        // Mini chat form event listeners
+        miniChatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            sendMiniMessage();
+        });
+
+        miniChatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMiniMessage();
+            }
+        });
+        
+        // Voice Input Logic
+        const voiceBtn = document.getElementById('voiceBtn');
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            voiceBtn.addEventListener('click', () => {
+                const originalBg = voiceBtn.style.background;
+                voiceBtn.style.background = '#e74c3c'; // red to indicate listening
+                recognition.start();
+
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    miniChatInput.value = transcript;
+                    sendMiniMessage();
+                };
+
+                recognition.onerror = (event) => {
+                    console.error("Speech recognition error", event.error);
+                    voiceBtn.style.background = originalBg;
+                    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                        alert("⚠️ Microphone Access Blocked!\nMobile browsers STRICTLY require HTTPS to use the mic. Please test on 'localhost' on your PC or deploy this app to a cloud server to use Voice Input on your phone.");
+                    }
+                };
+
+                recognition.onend = () => {
+                    voiceBtn.style.background = originalBg;
+                };
+            });
+        } else {
+            voiceBtn.style.display = 'none'; // Hide if browser doesn't support it
+        }
+        
+        // Image Upload Vision Logic
+        const uploadBtn = document.getElementById('uploadBtn');
+        const imageUploadInput = document.getElementById('imageUploadInput');
+        
+        uploadBtn.addEventListener('click', () => {
+            imageUploadInput.click();
+        });
+        
+        imageUploadInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const base64Image = event.target.result;
+                
+                // Show uploaded image as thumbnail in chat
+                const imgHTML = `<img src="${base64Image}" style="max-width: 100%; border-radius: 8px; margin-bottom: 5px;"><br><small><i>Image processing...</i></small>`;
+                appendMiniMessage(imgHTML, true, true);
+                
+                miniTyping.classList.add('show');
+                
+                // Send to backend Vision API
+                fetch('/api/chatbot/vision', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: base64Image })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    miniTyping.classList.remove('show');
+                    if(data.success) {
+                        const formatted = formatMiniResponse(data.response);
+                        appendMiniMessage(formatted, false);
+                    } else {
+                        appendMiniMessage("Error analyzing image: " + data.error, false);
+                    }
+                })
+                .catch(err => {
+                    miniTyping.classList.remove('show');
+                    appendMiniMessage("Network error during analysis.", false);
+                });
+                
+                // Clear input
+                e.target.value = '';
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Close chatbot when clicking outside
+        document.addEventListener('click', (e) => {
+            if (chatbotOpen &&
+                !miniChatbot.contains(e.target) &&
+                !chatbotTrigger.contains(e.target)) {
+                chatbotOpen = false;
+                miniChatbot.classList.remove('show');
+                chatbotTrigger.classList.remove('active');
+                chatbotTrigger.innerHTML = '💬';
+            }
+        });
+
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(reg => console.log('ServiceWorker registered!', reg))
+                    .catch(err => console.log('ServiceWorker registration failed: ', err));
+            });
+        }
+    </script>
+</body>
+
+</html>
